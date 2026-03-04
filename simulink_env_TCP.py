@@ -230,7 +230,7 @@ class SimulinkGymEnv(gym.Env):
 
 def main():
     # --- 配置 ---
-    model_name_slx = 'RLmodel'
+    model_name_slx = 'RLmodel2022b'
 
     print("启动 Simulink 环境进行测试...")
     # 注意：这里我们手动实例化环境，方便控制 Render 和窗口

@@ -6,7 +6,7 @@ from stable_baselines3.common.monitor import Monitor
 from stable_baselines3.common.env_util import make_vec_env
 import os
 
-from simulink_env import SimulinkGymEnv
+from simulink_env_TCP import SimulinkGymEnv
 
 import sys
 import time
@@ -92,7 +92,7 @@ def inject_expert_data(env, model, n_steps=1000):
 
 def main():
     # --- 配置 ---
-    model_name = 'RLmodel'
+    model_name = 'RLmodel2022b'
     timestamp = time.strftime("%Y%m%d_%H%M%S")
     log_dir = f"./logs_curriculum/log_{timestamp}/"
     os.makedirs(log_dir, exist_ok=True)
@@ -104,7 +104,7 @@ def main():
     sys.stderr = Logger(log_filename, sys.stderr)
     print(f"日志功能已启动，输出将保存至: {log_filename}")
 
-    N_ENVS = 2
+    N_ENVS = 1
     # 定义课程阶段
     # level: 难度等级
     # total_timesteps: 该阶段训练总步数
@@ -116,10 +116,10 @@ def main():
     ]
 
     # --- 1. 创建环境 (带 Stack 和 Normalize) ---
-    env_kwargs = {'model_name': model_name, 'dt': 0.05, 'stop_time': 20.0, 'debug_mode': False}
+    env_kwargs = {'model_name': model_name, 'ctrl_dt': 0.05, 'stop_time': 20.0, 'debug_mode': True}
 
     # A. 基础并行环境
-    env = make_vec_env(lambda: SimulinkGymEnv(**env_kwargs), n_envs=N_ENVS, vec_env_cls=SubprocVecEnv)
+    env = make_vec_env(lambda: SimulinkGymEnv(**env_kwargs), n_envs=N_ENVS, vec_env_cls=SubprocVecEnv, seed=0)
     # Claude: Monitor 应在 Normalize 之前：能够记录真实的未归一化的奖励
     env = VecMonitor(env, log_dir)
     # B. FrameStack (感知导数信息)
@@ -131,7 +131,7 @@ def main():
 
     # --- 评估环境 (Eval Env) ---
     # 定义评估环境参数 (开启 debug_mode 以便看界面)
-    eval_env_kwargs = {'model_name': 'RLmodel', 'dt': 0.05, 'stop_time': 20.0, 'debug_mode': True}
+    eval_env_kwargs = {'model_name': 'RLmodel2022b', 'ctrl_dt': 0.05, 'stop_time': 20.0, 'debug_mode': True}
 
     # 1. 定义一个制造环境的函数 (这是 DummyVecEnv 要求的格式)
     def make_eval_env():
@@ -187,13 +187,6 @@ def main():
         print(f"🚀 进入课程阶段 {stage_idx} (难度 Level {level})")
         print(f"目标步数: {target_steps}, 晋级分数: {threshold}")
         print(f"{'=' * 30}\n")
-
-        # 3.1 设置环境难度
-        # 由于是 SubprocVecEnv，需要用 env_method 广播
-        # 注意：env 现在是包裹了多层的，env_method 会自动穿透到最底层的 GymEnv
-        env.env_method('set_difficulty', level)
-        # 评估环境也要设
-        eval_env.env_method('set_difficulty', level)
 
         # 3.2 阶段内训练循环
         # 将目标步数拆解为小块，每块之间进行 注入 和 评估

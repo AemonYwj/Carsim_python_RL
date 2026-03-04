@@ -16,7 +16,7 @@ def main():
 
     # --- 2. 创建一模一样的环境结构 ---
     # 必须和训练时保持一致的 Wrappers
-    env = DummyVecEnv([lambda: SimulinkGymEnv(model_name='RLmodel', debug_mode=True)])
+    env = DummyVecEnv([lambda: SimulinkGymEnv(model_name='RLmodel2022b', debug_mode=True)])
     env = VecFrameStack(env, n_stack=4)
 
     # --- 3. 加载归一化参数 (关键步骤！) ---

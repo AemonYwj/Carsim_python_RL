@@ -103,8 +103,8 @@ class SimulinkGymEnv(gym.Env):
 
         # ---------------- 3. 设置初始动作 (归零) ----------------
         # 车辆模型有两个输入：Fx 和 delta，重置时设为 0
-        self.eng.set_param(self.model_name + '/Txr_input', 'Value', '0', nargout=0)
-        self.eng.set_param(self.model_name + '/delta_input', 'Value', '0', nargout=0)
+        # self.eng.set_param(self.model_name + '/Txr_input', 'Value', '0', nargout=0)
+        # self.eng.set_param(self.model_name + '/delta_input', 'Value', '0', nargout=0)
 
         # ---------------- 4. 设置车辆初始状态：根据不同难度等级设置不同的初始状态----------------
         # 车辆状态：[s, e, mu, vx, r, beta, ax, omega_r, vy]
