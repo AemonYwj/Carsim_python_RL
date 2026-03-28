@@ -1,0 +1,34 @@
+日志功能已启动，输出将保存至: ./logs_curriculum/log_20260304_155550/training_log_20260304_155550.txt
+C:\Users\YouWe\.conda\envs\rl_env\lib\site-packages\stable_baselines3\common\vec_env\vec_monitor.py:44: UserWarning: The environment is already wrapped with a `Monitor` wrapperbut you are wrapping it with a `VecMonitor` wrapper, the `Monitor` statistics will beoverwritten by the `VecMonitor` ones.
+  warnings.warn(
+🚀 TCP Server 启动，监听端口 54321...
+[Process 26124] 正在调试模式下连接 MATLAB...
+连接到现有共享 MATLAB: MATLAB_54944
+[Process 26124] Simulink 模型 'RLmodel2022b' 加载成功。
+C:\Users\YouWe\.conda\envs\rl_env\lib\site-packages\stable_baselines3\common\vec_env\patch_gym.py:49: UserWarning: You provided an OpenAI Gym environment. We strongly recommend transitioning to Gymnasium environments. Stable-Baselines3 is automatically wrapping your environments in a compatibility layer, which could potentially cause issues.
+  warnings.warn(
+✨ 创建新模型...
+Using cpu device
+
+
+==============================
+🚀 进入课程阶段 0 (难度 Level 0)
+目标步数: 50000, 晋级分数: 150
+==============================
+
+Traceback (most recent call last):
+  File "d:/Work_Study/1-VDCLab/5-Suspension/6-Simulation/Carsim_python_RL/train_curriculum.py", line 255, in <module>
+    main()
+  File "d:/Work_Study/1-VDCLab/5-Suspension/6-Simulation/Carsim_python_RL/train_curriculum.py", line 204, in main
+    model.learn(total_timesteps=chunk_size, reset_num_timesteps=False, log_interval=50,tb_log_name=f"SAC_{timestamp}")
+  File "C:\Users\YouWe\.conda\envs\rl_env\lib\site-packages\stable_baselines3\sac\sac.py", line 307, in learn
+    return super().learn(
+  File "C:\Users\YouWe\.conda\envs\rl_env\lib\site-packages\stable_baselines3\common\off_policy_algorithm.py", line 301, in learn
+    total_timesteps, callback = self._setup_learn(
+  File "C:\Users\YouWe\.conda\envs\rl_env\lib\site-packages\stable_baselines3\common\off_policy_algorithm.py", line 284, in _setup_learn
+    return super()._setup_learn(
+  File "C:\Users\YouWe\.conda\envs\rl_env\lib\site-packages\stable_baselines3\common\base_class.py", line 433, in _setup_learn
+    self._logger = utils.configure_logger(self.verbose, self.tensorboard_log, tb_log_name, reset_num_timesteps)
+  File "C:\Users\YouWe\.conda\envs\rl_env\lib\site-packages\stable_baselines3\common\utils.py", line 199, in configure_logger
+    raise ImportError("Trying to log data to tensorboard but tensorboard is not installed.")
+ImportError: Trying to log data to tensorboard but tensorboard is not installed.

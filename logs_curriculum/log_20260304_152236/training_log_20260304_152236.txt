@@ -1,0 +1,13 @@
+日志功能已启动，输出将保存至: ./logs_curriculum/log_20260304_152236/training_log_20260304_152236.txt
+Traceback (most recent call last):
+  File "d:/Work_Study/1-VDCLab/5-Suspension/6-Simulation/Carsim_python_RL/train_curriculum.py", line 262, in <module>
+    main()
+  File "d:/Work_Study/1-VDCLab/5-Suspension/6-Simulation/Carsim_python_RL/train_curriculum.py", line 122, in main
+    env = make_vec_env(lambda: SimulinkGymEnv(**env_kwargs), n_envs=N_ENVS, vec_env_cls=SubprocVecEnv)
+  File "C:\Users\YouWe\.conda\envs\rl_env\lib\site-packages\stable_baselines3\common\env_util.py", line 127, in make_vec_env
+    vec_env.seed(seed)
+  File "C:\Users\YouWe\.conda\envs\rl_env\lib\site-packages\stable_baselines3\common\vec_env\base_vec_env.py", line 281, in seed
+    seed = np.random.randint(0, 2**32 - 1)
+  File "mtrand.pyx", line 746, in numpy.random.mtrand.RandomState.randint
+  File "_bounded_integers.pyx", line 1336, in numpy.random._bounded_integers._rand_int32
+ValueError: high is out of bounds for int32

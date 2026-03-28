@@ -4,19 +4,33 @@ import matplotlib.pyplot as plt
 import numpy as np
 from stable_baselines3 import SAC
 from stable_baselines3.common.vec_env import DummyVecEnv, VecNormalize, VecFrameStack
-from simulink_env import SimulinkGymEnv # 你的环境文件
+from simulink_env_TCP import SimulinkGymEnv
 
 
 def main():
 
     # --- 1. 路径设置 ---
-    log_dir = "./logs_curriculum/"
-    model_path = os.path.join(log_dir, "model_stage_0_level0.zip") # 或者 latest_model.zip
-    stats_path = os.path.join(log_dir, "model_stage_0_level0_vecnormalize.pkl") # 必须要对应的 pkl 文件！
+    log_dir = "./logs_curriculum/log_YYYYMMDD_HHMMSS/"
+    model_path = os.path.join(log_dir, "latest_model.zip")
+    stats_path = os.path.join(log_dir, "latest_vecnormalize.pkl")
+
+    if not os.path.exists(model_path):
+        raise FileNotFoundError(f"未找到模型文件: {model_path}")
+    if not os.path.exists(stats_path):
+        raise FileNotFoundError(f"未找到归一化统计文件: {stats_path}")
 
     # --- 2. 创建一模一样的环境结构 ---
     # 必须和训练时保持一致的 Wrappers
-    env = DummyVecEnv([lambda: SimulinkGymEnv(model_name='RLmodel2022b', debug_mode=True)])
+    env = DummyVecEnv([
+        lambda: SimulinkGymEnv(
+            model_name='RLmodel2022b',
+            ctrl_dt=0.01,
+            stop_time=20.0,
+            debug_mode=True,
+            force_limit_n=2000.0,
+            force_rate_limit_nps=10000.0,
+        )
+    ])
     env = VecFrameStack(env, n_stack=4)
 
     # --- 3. 加载归一化参数 (关键步骤！) ---
@@ -38,13 +52,13 @@ def main():
     for ep in range(1):
         obs = env.reset()
         print(f" Eval Obs (Norm): {obs}")
-        done = False
-        total_reward = 0
-        while not done:
+        done = np.array([False])
+        total_reward = 0.0
+        while not bool(done[0]):
             # deterministic=True 关闭随机探索，展示最优策略
-            action, _ = model.predict(obs, deterministic=False)
+            action, _ = model.predict(obs, deterministic=True)
             obs, reward, done, infos = env.step(action)
-            total_reward += reward
+            total_reward += float(reward[0])
 
             # 检查 info 是否包含我们需要的数据
             if 'episode_history' in infos[0]:
@@ -52,64 +66,64 @@ def main():
                 history_data = infos[0]['episode_history']
                 plot_simulink_data(history_data)
                 break
-        print(f"Episode {ep+1}: Reward = {total_reward}")
+        print(f"Episode {ep+1}: Reward = {total_reward:.4f}")
     env.close()
 
 
 def plot_simulink_data(history):
     """
-    绘制 Simulink 原生数据
-    history: {'time': array, 'data': array (N, 6)}
+    绘制悬架任务数据
+    history: {'time': array, 'obs': array (N, 5), 'force_cmd_n': array (N, 4)}
     """
     t = history['time']
-    data = history['data']
+    obs = history['obs']
+    forces = history['force_cmd_n']
 
-    # 假设变量顺序是: [s, e, mu, vx, r, beta]
-    # 请根据你的 Simulink Outport 实际顺序修改索引
-    s = data[0, :]
-    e = data[1, :]
-    mu = data[2, :]
-    vx = data[3, :]
-    r = data[4, :]
-    beta = data[5, :]
-    ax = data[6, :]
-    omega_r = data[7, :]
-    vy = data[8, :]
+    # 观测顺序: [sus_FL_mm, sus_FR_mm, sus_RL_mm, sus_RR_mm, pitch_deg]
+    sus_fl = obs[:, 0]
+    sus_fr = obs[:, 1]
+    sus_rl = obs[:, 2]
+    sus_rr = obs[:, 3]
+    pitch_deg = obs[:, 4]
+
+    # 动作顺序: [force_FL, force_FR, force_RL, force_RR]
+    force_fl = forces[:, 0]
+    force_fr = forces[:, 1]
+    force_rl = forces[:, 2]
+    force_rr = forces[:, 3]
 
     # 开始画图
     plt.style.use('seaborn-whitegrid')
-    fig, axes = plt.subplots(3, 1, figsize=(5, 6), sharex=True)
+    fig, axes = plt.subplots(3, 1, figsize=(8, 8), sharex=True)
 
-    # 1. 速度 vx
-    axes[0].plot(t, vx, label='Velocity ($v_x$)', color='blue')
-    axes[0].axhline(15, color='red', linestyle='--', alpha=0.5, label='Target')
-    axes[0].set_ylabel('Speed (m/s)')
-    axes[0].set_title('Velocity Tracking (Simulink Raw Data)')
+    # 1. 俯仰角
+    axes[0].plot(t, pitch_deg, label='Pitch Angle (deg)', color='darkorange')
+    axes[0].axhline(0.0, color='red', linestyle='--', alpha=0.5, label='Target=0')
+    axes[0].set_ylabel('Pitch (deg)')
+    axes[0].set_title('Body Pitch Response')
     axes[0].legend()
     axes[0].grid(True)
 
-    # 2. 稳定性 (r, beta)
-    ax2_right = axes[1].twinx()
-    axes[1].plot(t, r * 57.3, label='Yaw Rate ($r$)', color='orange')  # 转为 deg
-    ax2_right.plot(t, beta * 57.3, label='Side Slip ($\\beta$)', color='green', linestyle='--')
+    # 2. 四轮悬架压缩位移
+    axes[1].plot(t, sus_fl, label='FL', color='tab:blue')
+    axes[1].plot(t, sus_fr, label='FR', color='tab:green')
+    axes[1].plot(t, sus_rl, label='RL', color='tab:purple')
+    axes[1].plot(t, sus_rr, label='RR', color='tab:brown')
+    axes[1].set_ylabel('Compression (mm)')
+    axes[1].set_title('Suspension Compression (4 Wheels)')
+    axes[1].legend(loc='upper right')
+    axes[1].grid(True)
 
-    axes[1].set_ylabel('Yaw Rate (deg/s)')
-    ax2_right.set_ylabel('Side Slip (deg)')
-
-    # 合并图例
-    lines1, labels1 = axes[1].get_legend_handles_labels()
-    lines2, labels2 = ax2_right.get_legend_handles_labels()
-    axes[1].legend(lines1 + lines2, labels1 + labels2, loc='upper right')
-    axes[1].set_title('Stability States')
-
-    # 3. 轨迹误差 (s, e)
-    # 这里画 e 随时间的变化，或者 e 随 s 的变化
-    axes[2].plot(t, e, label='Lateral Error ($e$)', color='purple')
-    axes[2].plot(t, mu * 57.3, label='Heading Error ($\\mu$ deg)', color='brown', alpha=0.6)
-    axes[2].set_ylabel('Error')
+    # 3. 四轮主动附加力
+    axes[2].plot(t, force_fl, label='FL Force', color='tab:blue')
+    axes[2].plot(t, force_fr, label='FR Force', color='tab:green')
+    axes[2].plot(t, force_rl, label='RL Force', color='tab:purple')
+    axes[2].plot(t, force_rr, label='RR Force', color='tab:brown')
+    axes[2].set_ylabel('Force (N)')
     axes[2].set_xlabel('Time (s)')
+    axes[2].set_title('Active Suspension Force Commands')
     axes[2].legend()
-    axes[2].set_title('Tracking Errors')
+    axes[2].grid(True)
 
     plt.tight_layout()
     plt.show()

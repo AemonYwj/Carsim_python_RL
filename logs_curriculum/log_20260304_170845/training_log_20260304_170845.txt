@@ -1,0 +1,48 @@
+日志功能已启动，输出将保存至: ./logs_curriculum/log_20260304_170845/training_log_20260304_170845.txt
+C:\Users\YouWe\.conda\envs\rl_env\lib\site-packages\stable_baselines3\common\vec_env\vec_monitor.py:44: UserWarning: The environment is already wrapped with a `Monitor` wrapperbut you are wrapping it with a `VecMonitor` wrapper, the `Monitor` statistics will beoverwritten by the `VecMonitor` ones.
+  warnings.warn(
+🚀 TCP Server 启动，监听端口 54321...
+[Process 14096] 正在调试模式下连接 MATLAB...
+连接到现有共享 MATLAB: MATLAB_54944
+[Process 14096] Simulink 模型 'RLmodel2022b' 加载成功。
+C:\Users\YouWe\.conda\envs\rl_env\lib\site-packages\stable_baselines3\common\vec_env\patch_gym.py:49: UserWarning: You provided an OpenAI Gym environment. We strongly recommend transitioning to Gymnasium environments. Stable-Baselines3 is automatically wrapping your environments in a compatibility layer, which could potentially cause issues.
+  warnings.warn(
+✨ 创建新模型...
+Using cpu device
+
+
+==============================
+🚀 进入课程阶段 0 (难度 Level 0)
+目标步数: 50000, 晋级分数: 150
+==============================
+
+💉 正在注入 PID 专家数据 (1000 steps)...
+Traceback (most recent call last):
+  File "C:\Users\YouWe\.conda\envs\rl_env\lib\multiprocessing\connection.py", line 312, in _recv_bytes
+    nread, err = ov.GetOverlappedResult(True)
+BrokenPipeError: [WinError 109] 管道已结束。
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "d:/Work_Study/1-VDCLab/5-Suspension/6-Simulation/Carsim_python_RL/train_curriculum.py", line 257, in <module>
+    main()
+  File "d:/Work_Study/1-VDCLab/5-Suspension/6-Simulation/Carsim_python_RL/train_curriculum.py", line 203, in main
+    inject_expert_data(env, model, n_steps=1000)
+  File "d:/Work_Study/1-VDCLab/5-Suspension/6-Simulation/Carsim_python_RL/train_curriculum.py", line 72, in inject_expert_data
+    raw_states = env.get_attr('state')
+  File "C:\Users\YouWe\.conda\envs\rl_env\lib\site-packages\stable_baselines3\common\vec_env\base_vec_env.py", line 367, in get_attr
+    return self.venv.get_attr(attr_name, indices)
+  File "C:\Users\YouWe\.conda\envs\rl_env\lib\site-packages\stable_baselines3\common\vec_env\base_vec_env.py", line 367, in get_attr
+    return self.venv.get_attr(attr_name, indices)
+  File "C:\Users\YouWe\.conda\envs\rl_env\lib\site-packages\stable_baselines3\common\vec_env\base_vec_env.py", line 367, in get_attr
+    return self.venv.get_attr(attr_name, indices)
+  File "C:\Users\YouWe\.conda\envs\rl_env\lib\site-packages\stable_baselines3\common\vec_env\subproc_vec_env.py", line 173, in get_attr
+    return [remote.recv() for remote in target_remotes]
+  File "C:\Users\YouWe\.conda\envs\rl_env\lib\site-packages\stable_baselines3\common\vec_env\subproc_vec_env.py", line 173, in <listcomp>
+    return [remote.recv() for remote in target_remotes]
+  File "C:\Users\YouWe\.conda\envs\rl_env\lib\multiprocessing\connection.py", line 250, in recv
+    buf = self._recv_bytes()
+  File "C:\Users\YouWe\.conda\envs\rl_env\lib\multiprocessing\connection.py", line 321, in _recv_bytes
+    raise EOFError
+EOFError

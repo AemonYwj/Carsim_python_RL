@@ -1,158 +1,172 @@
-# Readme
+# Carsim + Simulink TCP Reinforcement Learning (Active Suspension)
+
+本项目当前主线任务为：通过 Python 与 Simulink 的 TCP 通信训练主动悬架 RL 控制器。
+
+- 环境入口：`simulink_env_TCP.py`
+- 训练脚本：`train_curriculum.py`
+- 测试脚本：`test_curriculum.py`
+- 主模型建议：`RLmodel2022b.slx`
 
 ---
 
-# Carsim Python-MATLAB Integrated Simulation Environment
+## 1. 任务定义（已更新）
 
-This project integrates Python and MATLAB to create a simulation environment for vehicle dynamics using Carsim and Simulink. It allows reinforcement learning algorithms to interact with Carsim simulations seamlessly.
+### 1.1 观测（Observation, 5 维）
 
-## Features
+Agent 每个控制周期接收：
 
-- **Python-MATLAB Integration**: Utilizes MATLAB Engine for Python to communicate with Carsim simulations.
-- **Reinforcement Learning (RL) Support**: Compatible with stable-baselines3 for RL algorithms like SAC.
-- **Custom Environment**: Implements a custom Gym environment (`Drift_env`) for training vehicle control policies.
-- **Simulink Interface**: Facilitates real-time simulation and control using MATLAB's Simulink.
-- **High-Precision Dynamics**: Leverages Carsim's high-fidelity vehicle dynamics model for RL simulations.
+1. `sus_FL_mm`：左前悬架压缩位移（mm）
+2. `sus_FR_mm`：右前悬架压缩位移（mm）
+3. `sus_RL_mm`：左后悬架压缩位移（mm）
+4. `sus_RR_mm`：右后悬架压缩位移（mm）
+5. `pitch_deg`：车身俯仰角（deg）
+
+### 1.2 动作（Action, 4 维）
+
+Agent 输出 4 维归一化动作 `a ∈ [-1, 1]^4`，分别对应 FL/FR/RL/RR 四轮主动附加力。
+
+环境内部映射：
+
+- `force_target = a * Fmax`
+- 幅值限幅：`|force| <= Fmax`
+- 变化率限幅：`|dF/dt| <= dFdt_max`
+
+当前默认参数：
+
+- `Fmax = 2000 N`
+- `dFdt_max = 10000 N/s`
+
+### 1.3 奖励（Reward）
+
+奖励设计优先级：俯仰角抑制 > 悬架压缩抑制 > 控制能耗与平滑性惩罚。
 
 ---
 
-## Requirements
+## 2. TCP 通信协议（Python <-> Simulink）
 
-### Python Dependencies
+### 2.1 Simulink -> Python（状态）
 
-The required Python packages are listed in `requirements.txt`:
+- 每步发送 5 个 `double`（小端序）
+- 顺序：`[sus_FL_mm, sus_FR_mm, sus_RL_mm, sus_RR_mm, pitch_deg]`
+- 总字节数：`5 * 8 = 40 bytes`
 
-```
-numpy==1.21.0
-matplotlib==3.5.0
-pandas==1.3.0
-gym==0.21.0
-stable-baselines3==1.6.0
-```
+### 2.2 Python -> Simulink（动作）
 
-### MATLAB Engine for Python
+- 每步发送 4 个 `double`（小端序）
+- 顺序：`[force_FL_N, force_FR_N, force_RL_N, force_RR_N]`
+- 总字节数：`4 * 8 = 32 bytes`
 
-You must install MATLAB Engine for Python to enable communication with MATLAB. Refer to the **Installation Instructions** below.
+> 环境已实现“按长度完整收包”（防 TCP 分片短包）。
 
 ---
 
-## Installation
+## 3. 运行前准备
 
-### Step 1: Clone the Repository
-
-```bash
-git clone <https://github.com/sean-shiyuez/Carsim_python_RL.git>
-cd carsim-simulation
-```
-
-### Step 2: Install Python Dependencies
-
-Use pip to install the dependencies:
+1. 安装 Python 依赖：
 
 ```bash
 pip install -r requirements.txt
 ```
 
-### Step 3: Install MATLAB Engine for Python
+2. 安装 MATLAB Engine for Python（按你的 MATLAB 版本路径执行）。
 
-1. Navigate to the MATLAB installation directory:
-    - **Windows**: `C:\\Program Files\\MATLAB\\R<version>\\extern\\engines\\python`
-    - **macOS/Linux**: `/usr/local/MATLAB/R<version>/extern/engines/python`
-2. Run the installation script:
-    
-    ```bash
-    python setup.py install
-    ```
-    
-3. Verify the installation:
-    
-    ```python
-    import matlab.engine
-    eng = matlab.engine.start_matlab()
-    print("MATLAB Engine installed and connected successfully!")
-    eng.quit()
-    ```
-    
+3. 确认 Simulink 模型中的 TCP 端口与 Python 一致（默认 `54321`）。
+
+4. 确认 Simulink 采样周期与 Python 控制周期一致（默认 `ctrl_dt=0.01 s`）。
 
 ---
 
-## Usage
+## 4. 如何运行
 
-### Running the Simulation
+### 4.1 环境连通性自测
 
-1. Ensure Carsim and Simulink models are configured properly (e.g., `Carsimenv` is loaded).
-2. Run the main Python script:
-    
-    ```bash
-    python main.py
-    ```
-    
-
-### Training RL Models
-
-The script integrates `stable-baselines3` for training RL policies. Modify the parameters in `main.py` to customize the training setup (e.g., learning rate, batch size, etc.).
-
-### Simulink Requirements
-
-Ensure the Simulink model (`Carsimenv`) is correctly linked to the Carsim S-Function. Troubleshoot any missing paths or files in Simulink if errors occur.
-
----
-
-## Known Issues
-
-- **MATLAB-Python Interaction Speed**: The interaction speed between MATLAB and Python might be a bottleneck for real-time applications. Contributions to optimize this aspect are welcome.
-- **Timestamp Alignment**: Ensure time synchronization between Python and Simulink when processing simulation results.
-
----
-
-## File Structure
-
-```
-├── env.py              # Custom Gym environment
-├── world.py            # Simulation environment setup
-├── Carsim.py           # Carsim and MATLAB interaction
-├── main.py             # Main script to run the simulation
-├── requirements.txt    # Python dependencies
-├── README.md           # Project documentation
-└── Carsimenv.slx       # Simulink model file
+```bash
+python simulink_env_TCP.py
 ```
 
----
+该脚本会启动 MATLAB Engine、加载模型、等待 TCP 连接并执行单回合测试。
 
-## Example
+### 4.2 训练
 
-A video demonstrating the simulation process is provided. Ensure to check the timestamp alignment between Carsim and Python outputs.
+```bash
+python train_curriculum.py
+```
 
----
+输出目录示例：
 
-## Credits
+- `logs_curriculum/log_YYYYMMDD_HHMMSS/latest_model.zip`
+- `logs_curriculum/log_YYYYMMDD_HHMMSS/latest_vecnormalize.pkl`
 
-While this project partially modifies the code from [auto-drift](https://github.com/angloth/auto-drift), its primary purpose differs:
+### 4.3 测试与可视化
 
-- **Focus on High-Precision Dynamics**: This project emphasizes the use of Carsim's high-precision vehicle dynamics for reinforcement learning simulations, whereas `auto-drift` focuses more on drift control scenarios.
-- **Integration with MATLAB and Simulink**: This project integrates MATLAB and Simulink, enabling advanced simulation and control capabilities not present in the original project.
-- **Versatile RL Applications**: Beyond drift scenarios, this project supports broader applications in vehicle control and safety-critical scenarios.
+1. 打开 `test_curriculum.py`，把 `log_dir` 改成你的训练输出目录。
+2. 执行：
 
----
+```bash
+python test_curriculum.py
+```
 
-## Contributing
+测试图包含：
 
-1. Fork the repository.
-2. Create a feature branch (`git checkout -b feature-name`).
-3. Commit changes (`git commit -m "Add feature"`).
-4. Push to your branch (`git push origin feature-name`).
-5. Open a Pull Request.
-
----
-
-## License
-
-This project is licensed under the GPL License. See the `LICENSE` file for details.
+- 俯仰角响应
+- 四轮悬架压缩位移
+- 四轮主动附加力命令
 
 ---
 
-## Acknowledgements
+## 5. 本次代码改动说明
 
-- [Carsim](https://www.carsim.com/) for providing advanced vehicle simulation.
-- [MATLAB](https://www.mathworks.com/products/matlab.html) for its robust engineering tools.
-- [stable-baselines3](https://github.com/DLR-RM/stable-baselines3) for reinforcement learning support.
+### 5.1 `simulink_env_TCP.py`
+
+- 动作空间由 1 维改为 4 维（四轮附加力）
+- 观测空间由旧任务维度改为 5 维悬架任务输入
+- TCP 收发协议改为 `5xdouble` 状态 + `4xdouble` 动作
+- 增加动作到力的映射、幅值限幅、变化率限幅
+- 奖励函数改为面向俯仰/悬架/能耗的新定义
+- 增加 `set_difficulty()`（课程学习接口）
+- 增加 episode 历史输出（time/obs/force）用于测试绘图
+
+### 5.2 `train_curriculum.py`
+
+- 移除旧横向控制任务相关专家注入逻辑
+- 统一使用 TCP 悬架环境进行课程训练
+- 评估逻辑改为新任务并同步 VecNormalize 统计参数
+- 保存阶段模型与 `latest_model` / `latest_vecnormalize`
+
+### 5.3 `test_curriculum.py`
+
+- 切换到 TCP 悬架环境
+- 加载新模型与归一化参数
+- 绘图从旧 9 状态车辆横向指标改为悬架任务指标
+
+---
+
+## 6. Simulink 侧除 TCP 子系统外还需改什么？
+
+除了更改 TCP 输入输出维度与顺序，还建议至少完成以下改造：
+
+1. **四路力注入点**：将 RL 输出附加力并联叠加到四轮悬架力通道（与原弹簧/阻尼力一致的作用方向）。
+2. **单位与符号统一**：确保 Python 发出的 N 与模型内部单位一致，正负号方向统一。
+3. **执行器保护**：在 Simulink 侧增加附加力饱和与变化率限制（与 Python 约束一致，防止数值爆振）。
+4. **采样时间对齐**：控制更新周期必须与 `ctrl_dt` 一致，避免“动作保持时间”错位。
+5. **奖励信号可观测**：确保用于奖励计算的观测量（4轮压缩 + 俯仰角）是同一时刻采样值。
+6. **初始条件与工况**：若做课程学习，需把难度参数（`difficulty_level`）接入模型（路况/车速/激励等级等）。
+7. **安全联锁**：在极端状态下加入降级策略（如附加力归零或切回被动悬架）。
+
+---
+
+## 7. 已知注意事项
+
+- 旧任务文件 `simulink_env.py` 仍在仓库中，但当前主流程不再使用它。
+- 旧 checkpoint 与旧 VecNormalize 统计文件不能直接用于新 5/4 维任务。
+- 若出现连接阻塞，请先检查：端口占用、Simulink 是否已启动、TCP 发送顺序是否“先发状态再收动作”。
+
+---
+
+## 8. 快速检查清单
+
+- [ ] Simulink TCP Send: 5 doubles（mm, mm, mm, mm, deg）
+- [ ] Simulink TCP Receive: 4 doubles（N, N, N, N）
+- [ ] 端口号一致（默认 54321）
+- [ ] `ctrl_dt` 与模型离散控制周期一致
+- [ ] 附加力注入点、单位、符号都已核对

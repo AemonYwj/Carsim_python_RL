@@ -1,0 +1,15 @@
+日志功能已启动，输出将保存至: ./logs_curriculum/log_20260304_154341/training_log_20260304_154341.txt
+C:\Users\YouWe\.conda\envs\rl_env\lib\site-packages\stable_baselines3\common\vec_env\vec_monitor.py:44: UserWarning: The environment is already wrapped with a `Monitor` wrapperbut you are wrapping it with a `VecMonitor` wrapper, the `Monitor` statistics will beoverwritten by the `VecMonitor` ones.
+  warnings.warn(
+Traceback (most recent call last):
+  File "d:/Work_Study/1-VDCLab/5-Suspension/6-Simulation/Carsim_python_RL/train_curriculum.py", line 262, in <module>
+    main()
+  File "d:/Work_Study/1-VDCLab/5-Suspension/6-Simulation/Carsim_python_RL/train_curriculum.py", line 143, in main
+    eval_env = DummyVecEnv([make_eval_env])
+  File "C:\Users\YouWe\.conda\envs\rl_env\lib\site-packages\stable_baselines3\common\vec_env\dummy_vec_env.py", line 30, in __init__
+    self.envs = [_patch_env(fn()) for fn in env_fns]
+  File "C:\Users\YouWe\.conda\envs\rl_env\lib\site-packages\stable_baselines3\common\vec_env\dummy_vec_env.py", line 30, in <listcomp>
+    self.envs = [_patch_env(fn()) for fn in env_fns]
+  File "d:/Work_Study/1-VDCLab/5-Suspension/6-Simulation/Carsim_python_RL/train_curriculum.py", line 138, in make_eval_env
+    e = SimulinkGymEnv(**eval_env_kwargs)
+TypeError: __init__() got an unexpected keyword argument 'dt'
